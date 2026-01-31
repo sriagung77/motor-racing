@@ -1,0 +1,2393 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Motor Racing Learning Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Russo+One&amp;family=Roboto:wght@400;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    * {
+      font-family: 'Roboto', sans-serif;
+    }
+    
+    .title-font {
+      font-family: 'Russo One', sans-serif;
+    }
+    
+    @keyframes roadMove {
+      0% { background-position-y: 0; }
+      100% { background-position-y: 100px; }
+    }
+    
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    
+    @keyframes wheelSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    @keyframes obstacleMove {
+      0% { top: -80px; }
+      100% { top: 100%; }
+    }
+    
+    @keyframes coinSpin {
+      0% { transform: rotateY(0deg); }
+      100% { transform: rotateY(360deg); }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    
+    @keyframes celebrate {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.1) rotate(-5deg); }
+      75% { transform: scale(1.1) rotate(5deg); }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    
+    @keyframes cloudMove {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100vw); }
+    }
+    
+    .road-animate {
+      animation: roadMove 0.5s linear infinite;
+    }
+    
+    .motorcycle-bounce {
+      animation: bounce 0.3s ease-in-out infinite;
+    }
+    
+    .wheel-spin {
+      animation: wheelSpin 0.3s linear infinite;
+    }
+    
+    .obstacle-move {
+      animation: obstacleMove 3s linear forwards;
+    }
+    
+    .coin-spin {
+      animation: coinSpin 1s linear infinite;
+    }
+    
+    .shake {
+      animation: shake 0.5s ease-in-out;
+    }
+    
+    .celebrate {
+      animation: celebrate 0.5s ease-in-out;
+    }
+    
+    .fade-in {
+      animation: fadeIn 0.5s ease-out forwards;
+    }
+    
+    .pulse {
+      animation: pulse 2s ease-in-out infinite;
+    }
+    
+    .cloud {
+      animation: cloudMove 20s linear infinite;
+    }
+    
+    .game-container {
+      background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 50%, #98FB98 100%);
+    }
+    
+    .road {
+      background: repeating-linear-gradient(
+        0deg,
+        #333 0px,
+        #333 40px,
+        #444 40px,
+        #444 50px
+      );
+    }
+    
+    .road-line {
+      background: repeating-linear-gradient(
+        0deg,
+        #FFF 0px,
+        #FFF 30px,
+        transparent 30px,
+        transparent 60px
+      );
+    }
+    
+    .mountain {
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    }
+    
+    .tree {
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #FF6B35 0%, #F7C531 100%);
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(255, 107, 53, 0.3);
+    }
+    
+    .btn-secondary {
+      background: linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%);
+      transition: all 0.3s ease;
+    }
+    
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(78, 205, 196, 0.3);
+    }
+    
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+    
+    .trophy-gold {
+      filter: drop-shadow(0 0 20px #FFD700);
+    }
+    
+    .trophy-silver {
+      filter: drop-shadow(0 0 15px #C0C0C0);
+    }
+    
+    .trophy-bronze {
+      filter: drop-shadow(0 0 10px #CD7F32);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full overflow-auto">
+  <div id="app" class="h-full w-full"></div>
+  <script>
+    // Game State
+    let gameState = {
+      screen: 'menu',
+      playerName: '',
+      playerNames: ['', ''],
+      currentPlayer: 0,
+      gameMode: 'single',
+      level: 'easy',
+      score: [0, 0],
+      lives: [3, 3],
+      correctAnswers: [0, 0],
+      totalQuestions: [0, 0],
+      motorX: 50,
+      motorY: 70,
+      obstacles: [],
+      coins: [],
+      isPaused: false,
+      isGameOver: false,
+      currentQuestion: null,
+      showQuestion: false,
+      gameStartTime: 0,
+      leaderboard: [],
+      soundEnabled: true,
+      tutorialStep: 0,
+      showTutorial: false,
+      combo: 0,
+      maxCombo: 0,
+      timeRemaining: 0,
+      timeLimit: 0,
+      timerInterval: null,
+      className: '',
+      teacherName: '',
+      schoolName: ''
+    };
+    
+    // Config
+    const defaultConfig = {
+      game_title: 'Motor Racing Learning',
+      welcome_message: 'Pelajari Sistem Suspensi & Kemudi Sepeda Motor',
+      primary_color: '#FF6B35',
+      secondary_color: '#4ECDC4',
+      background_color: '#87CEEB',
+      text_color: '#1F2937',
+      accent_color: '#F7C531',
+      teacher_name: 'Nama Guru',
+      school_name: 'Nama Sekolah'
+    };
+    
+    let config = { ...defaultConfig };
+    
+    // Questions Database with 10 questions per level for 100-point scale
+    const questions = {
+      easy: [
+        {
+          question: "Apa fungsi utama sistem suspensi pada sepeda motor?",
+          options: ["Mempercepat motor", "Menyerap guncangan dari jalan", "Menambah kecepatan", "Menghemat bahan bakar"],
+          correct: 1,
+          explanation: "Sistem suspensi berfungsi menyerap guncangan dari permukaan jalan untuk kenyamanan berkendara."
+        },
+        {
+          question: "Komponen suspensi depan sepeda motor disebut?",
+          options: ["Shock breaker", "Fork/Garpu depan", "Swing arm", "Knalpot"],
+          correct: 1,
+          explanation: "Fork atau garpu depan adalah komponen suspensi yang terletak di bagian depan sepeda motor."
+        },
+        {
+          question: "Berapa sudut ideal kemudi sepeda motor untuk stabilitas?",
+          options: ["90 derajat", "45 derajat", "24-30 derajat", "10 derajat"],
+          correct: 2,
+          explanation: "Sudut rake/caster 24-30 derajat memberikan keseimbangan antara stabilitas dan kemudahan bermanuver."
+        },
+        {
+          question: "Apa yang dimaksud dengan trail pada sistem kemudi?",
+          options: ["Jarak tempuh motor", "Jarak antara titik kontak ban dengan sumbu kemudi", "Kecepatan maksimal", "Jenis ban motor"],
+          correct: 1,
+          explanation: "Trail adalah jarak horizontal antara titik kontak ban dengan perpanjangan sumbu kemudi ke tanah."
+        },
+        {
+          question: "Jenis suspensi yang menggunakan per dan oli disebut?",
+          options: ["Suspensi udara", "Suspensi hidrolik", "Suspensi mekanik", "Suspensi listrik"],
+          correct: 1,
+          explanation: "Suspensi hidrolik menggunakan kombinasi per (spring) dan oli (damper) untuk meredam guncangan."
+        },
+        {
+          question: "Komponen yang berfungsi meredam getaran pada suspensi adalah?",
+          options: ["Per/Pegas", "Shock absorber/Damper", "Ban", "Velg"],
+          correct: 1,
+          explanation: "Shock absorber atau damper berfungsi meredam getaran dan mencegah suspensi memantul berlebihan."
+        },
+        {
+          question: "Apa fungsi stang kemudi pada sepeda motor?",
+          options: ["Menambah kecepatan", "Mengendalikan arah sepeda motor", "Menambah tenaga", "Menghemat bahan bakar"],
+          correct: 1,
+          explanation: "Stang kemudi berfungsi mengendalikan arah sepeda motor melalui sistem kemudi."
+        },
+        {
+          question: "Komponen suspensi belakang pada sepeda motor disebut?",
+          options: ["Fork", "Shock breaker belakang", "Knalpot", "Gear"],
+          correct: 1,
+          explanation: "Shock breaker belakang adalah komponen suspensi yang menyerap guncangan di roda belakang."
+        },
+        {
+          question: "Apa yang terjadi jika suspensi terlalu keras?",
+          options: ["Lebih nyaman", "Getaran terasa lebih besar di badan", "Motor lebih cepat", "Ban lebih awet"],
+          correct: 1,
+          explanation: "Suspensi terlalu keras membuat getaran dari jalan langsung terasa ke badan pengendara, mengurangi kenyamanan."
+        },
+        {
+          question: "Berapa jumlah roda pada sepeda motor standar?",
+          options: ["1 roda", "2 roda", "3 roda", "4 roda"],
+          correct: 1,
+          explanation: "Sepeda motor standar memiliki 2 roda (depan dan belakang) yang dikontrol oleh sistem suspensi dan kemudi."
+        }
+      ],
+      medium: [
+        {
+          question: "Apa fungsi damper pada sistem suspensi?",
+          options: ["Menambah kekuatan per", "Mengontrol gerakan per/pegas", "Memperbesar guncangan", "Menambah tinggi motor"],
+          correct: 1,
+          explanation: "Damper berfungsi mengontrol gerakan per agar tidak memantul berlebihan (bouncing)."
+        },
+        {
+          question: "Komponen yang menghubungkan roda belakang dengan rangka disebut?",
+          options: ["Fork depan", "Swing arm", "Stang kemudi", "Speedometer"],
+          correct: 1,
+          explanation: "Swing arm adalah lengan ayun yang menghubungkan roda belakang dengan rangka motor."
+        },
+        {
+          question: "Apa yang terjadi jika sudut caster terlalu besar?",
+          options: ["Motor mudah dibelokkan", "Motor sulit dibelokkan/lambat bermanuver", "Motor lebih cepat", "Tidak berpengaruh"],
+          correct: 1,
+          explanation: "Sudut caster yang besar membuat motor lebih stabil tapi lebih lambat dalam bermanuver."
+        },
+        {
+          question: "Fungsi bearing pada sistem kemudi adalah?",
+          options: ["Memperkuat stang", "Memperlancar putaran stang kemudi", "Menambah berat", "Mempercepat motor"],
+          correct: 1,
+          explanation: "Bearing kemudi memperlancar putaran stang kemudi dan mengurangi gesekan."
+        },
+        {
+          question: "Komponen yang mengatur kekakuan suspensi disebut?",
+          options: ["Spring rate", "Preload adjuster", "Oil level", "Fork cap"],
+          correct: 1,
+          explanation: "Preload adjuster mengatur tekanan awal pada per untuk menyesuaikan kekakuan suspensi."
+        },
+        {
+          question: "Apa keuntungan suspensi upside-down (USD)?",
+          options: ["Lebih murah", "Lebih ringan dan kaku", "Lebih mudah dibuat", "Lebih lembut"],
+          correct: 1,
+          explanation: "Fork USD memiliki tabung besar di atas yang memberikan kekakuan lebih baik dan bobot lebih ringan."
+        },
+        {
+          question: "Apa fungsi per (spring) pada suspensi?",
+          options: ["Meredam getaran", "Menahan beban dan menyerap benturan", "Menambah kecepatan", "Menghemat bahan bakar"],
+          correct: 1,
+          explanation: "Per atau pegas pada suspensi berfungsi menahan beban kendaraan dan menyerap benturan dari jalan."
+        },
+        {
+          question: "Komponen kemudi yang menghubungkan stang dengan fork depan adalah?",
+          options: ["Swing arm", "Steering stem/Batang kemudi", "Shock breaker", "Rantai"],
+          correct: 1,
+          explanation: "Steering stem atau batang kemudi menghubungkan stang kemudi dengan fork depan untuk mengendalikan arah."
+        },
+        {
+          question: "Apa yang dimaksud dengan wheelbase?",
+          options: ["Tinggi motor", "Jarak sumbu roda depan ke belakang", "Lebar stang", "Diameter roda"],
+          correct: 1,
+          explanation: "Wheelbase adalah jarak antara sumbu roda depan dan belakang yang mempengaruhi stabilitas motor."
+        },
+        {
+          question: "Tanda-tanda bearing kemudi aus adalah?",
+          options: ["Stang keras berputar", "Stang bergetar atau ada kelonggaran", "Motor cepat", "Suspensi empuk"],
+          correct: 1,
+          explanation: "Bearing kemudi yang aus akan membuat stang bergetar atau terasa ada kelonggaran saat dikemudikan."
+        }
+      ],
+      hard: [
+        {
+          question: "Berapa tekanan nitrogen yang ideal untuk suspensi gas?",
+          options: ["1-2 bar", "5-10 bar", "10-15 bar", "20-25 bar"],
+          correct: 2,
+          explanation: "Tekanan nitrogen 10-15 bar umum digunakan pada suspensi gas untuk mencegah kavitasi oli."
+        },
+        {
+          question: "Apa fungsi compression damping pada suspensi?",
+          options: ["Mengontrol gerakan saat suspensi tertekan", "Mengontrol gerakan saat suspensi kembali", "Mengatur tinggi suspensi", "Mengatur sudut rake"],
+          correct: 0,
+          explanation: "Compression damping mengontrol kecepatan suspensi saat menerima tekanan/beban."
+        },
+        {
+          question: "Metode untuk mengukur keausan bearing kemudi adalah?",
+          options: ["Visual saja", "Menggoyang fork depan saat rem depan ditekan", "Mengukur dengan penggaris", "Melihat warna oli"],
+          correct: 1,
+          explanation: "Dengan menahan rem depan dan menggoyang fork, kita bisa merasakan kelonggaran pada bearing."
+        },
+        {
+          question: "Viskositas oli fork yang lebih tinggi akan menghasilkan?",
+          options: ["Suspensi lebih lembut", "Suspensi lebih keras/kaku", "Tidak berpengaruh", "Motor lebih cepat"],
+          correct: 1,
+          explanation: "Oli dengan viskositas tinggi lebih kental sehingga menghasilkan redaman yang lebih keras."
+        },
+        {
+          question: "Apa yang dimaksud dengan wheelbase pada sepeda motor?",
+          options: ["Diameter roda", "Jarak sumbu roda depan ke belakang", "Lebar ban", "Tinggi motor"],
+          correct: 1,
+          explanation: "Wheelbase adalah jarak horizontal antara sumbu roda depan dan belakang yang mempengaruhi stabilitas."
+        },
+        {
+          question: "Fungsi linkage pada suspensi belakang Pro-Link/Uni-Trak adalah?",
+          options: ["Menambah kecepatan", "Mengubah karakteristik progressive", "Mengurangi berat", "Mempermudah perawatan"],
+          correct: 1,
+          explanation: "Sistem linkage memberikan karakteristik progressive dimana suspensi semakin keras saat tertekan lebih dalam."
+        },
+        {
+          question: "Berapa interval penggantian oli fork yang disarankan?",
+          options: ["Setiap 5.000 km", "Setiap 10.000-15.000 km", "Setiap 50.000 km", "Tidak perlu diganti"],
+          correct: 1,
+          explanation: "Oli fork sebaiknya diganti setiap 10.000-15.000 km untuk menjaga performa optimal."
+        },
+        {
+          question: "Apa fungsi rebound damping pada suspensi?",
+          options: ["Mengontrol kecepatan suspensi kembali ke posisi awal", "Mengontrol saat suspensi tertekan", "Menambah tinggi motor", "Menghemat bahan bakar"],
+          correct: 0,
+          explanation: "Rebound damping mengontrol kecepatan suspensi saat kembali ke posisi awal setelah tertekan."
+        },
+        {
+          question: "Apa yang dimaksud dengan trail positif pada sistem kemudi?",
+          options: ["Titik kontak ban di depan sumbu kemudi", "Titik kontak ban di belakang sumbu kemudi", "Tidak ada trail", "Trail di samping"],
+          correct: 1,
+          explanation: "Trail positif berarti titik kontak ban berada di belakang perpanjangan sumbu kemudi, memberikan stabilitas directional."
+        },
+        {
+          question: "Sistem suspensi yang menggunakan gas nitrogen dan oli disebut?",
+          options: ["Suspensi hidrolik biasa", "Suspensi gas atau semi-gas", "Suspensi mekanik", "Suspensi elektrik"],
+          correct: 1,
+          explanation: "Suspensi gas atau semi-gas menggunakan kombinasi gas nitrogen dan oli untuk performa lebih baik dan mencegah fade."
+        }
+      ]
+    };
+    
+    // Text to Speech
+    function speak(text) {
+      if (!gameState.soundEnabled) return;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'id-ID';
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+    
+    // Play Sound Effect (simulated with TTS)
+    function playSound(type) {
+      if (!gameState.soundEnabled) return;
+      const sounds = {
+        correct: 'Benar!',
+        wrong: 'Salah!',
+        coin: 'Poin!',
+        crash: 'Awas!',
+        levelUp: 'Level naik!',
+        gameOver: 'Permainan selesai',
+        win: 'Selamat, Anda menang!'
+      };
+      if (sounds[type]) {
+        speak(sounds[type]);
+      }
+    }
+    
+    // Get Random Question
+    function getRandomQuestion() {
+      const levelQuestions = questions[gameState.level];
+      const randomIndex = Math.floor(Math.random() * levelQuestions.length);
+      return { ...levelQuestions[randomIndex] };
+    }
+    
+    // Render Function
+    function render() {
+      const app = document.getElementById('app');
+      
+      switch(gameState.screen) {
+        case 'menu':
+          renderMenu(app);
+          break;
+        case 'howToPlay':
+          renderHowToPlay(app);
+          break;
+        case 'modeSelect':
+          renderModeSelect(app);
+          break;
+        case 'levelSelect':
+          renderLevelSelect(app);
+          break;
+        case 'game':
+          renderGame(app);
+          break;
+        case 'question':
+          renderQuestion(app);
+          break;
+        case 'leaderboard':
+          renderLeaderboard(app);
+          break;
+        case 'result':
+          renderResult(app);
+          break;
+        case 'certificate':
+          renderCertificate(app);
+          break;
+      }
+    }
+    
+    // How To Play Screen
+    function renderHowToPlay(container) {
+      container.innerHTML = `
+        <div class="game-container h-full w-full flex flex-col items-center p-4 overflow-auto">
+          <div class="card rounded-3xl shadow-2xl p-6 max-w-2xl w-full fade-in my-4">
+            <h1 class="title-font text-3xl font-bold text-center mb-6" style="color: ${config.primary_color}">
+              📖 CARA BERMAIN
+            </h1>
+            
+            <!-- Game Overview -->
+            <div class="bg-gradient-to-r from-orange-50 to-red-50 rounded-xl p-4 mb-4">
+              <h2 class="font-bold text-lg text-gray-800 mb-2">🎯 Tujuan Permainan</h2>
+              <p class="text-gray-700">Kendarai motor melewati rintangan sambil menjawab soal tentang sistem suspensi dan kemudi sepeda motor. Kumpulkan poin sebanyak mungkin!</p>
+            </div>
+            
+            <!-- Controls -->
+            <div class="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl p-4 mb-4">
+              <h2 class="font-bold text-lg text-gray-800 mb-3">🎮 Kontrol Game</h2>
+              
+              <!-- Desktop/Papan Interaktif -->
+              <div class="mb-3">
+                <p class="text-xs font-bold text-blue-700 mb-2">💻 Desktop & Papan Interaktif Digital:</p>
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                  <div class="flex items-center gap-2 bg-white rounded-lg p-2">
+                    <div class="w-10 h-10 bg-gradient-to-br from-gray-600 to-gray-800 rounded flex items-center justify-center text-white text-xl font-bold">←</div>
+                    <div>
+                      <p class="font-bold text-gray-800 text-sm">Kiri</p>
+                      <p class="text-xs text-gray-500">Arrow/A</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 bg-white rounded-lg p-2">
+                    <div class="w-10 h-10 bg-gradient-to-br from-gray-600 to-gray-800 rounded flex items-center justify-center text-white text-xl font-bold">→</div>
+                    <div>
+                      <p class="font-bold text-gray-800 text-sm">Kanan</p>
+                      <p class="text-xs text-gray-500">Arrow/D</p>
+                    </div>
+                  </div>
+                </div>
+                <div class="bg-white rounded-lg p-2 text-xs text-gray-600">
+                  ✨ <strong>Klik/Tap di layar</strong> untuk gerakkan motor langsung ke posisi
+                </div>
+                <div class="bg-white rounded-lg p-2 text-xs text-gray-600 mt-1">
+                  ⏸️ Tekan <strong>SPASI</strong> untuk pause
+                </div>
+              </div>
+              
+              <!-- Mobile -->
+              <div>
+                <p class="text-xs font-bold text-green-700 mb-2">📱 Handphone Siswa:</p>
+                <div class="bg-white rounded-lg p-2 mb-2">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-2xl">👆</span>
+                    <p class="text-sm font-bold text-gray-800">Geser di Layar (Swipe)</p>
+                  </div>
+                  <p class="text-xs text-gray-600">• Geser ke kiri untuk belok kiri</p>
+                  <p class="text-xs text-gray-600">• Geser ke kanan untuk belok kanan</p>
+                </div>
+                <div class="bg-white rounded-lg p-2">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-2xl">🎯</span>
+                    <p class="text-sm font-bold text-gray-800">Tap Langsung</p>
+                  </div>
+                  <p class="text-xs text-gray-600">Ketuk di posisi jalan untuk gerakkan motor</p>
+                </div>
+              </div>
+              
+              <div class="mt-3 text-xs text-gray-600 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-2 border border-purple-200">
+                💡 <strong>Multi-Platform:</strong> Game dapat dimainkan di papan interaktif digital, komputer, tablet, dan handphone siswa dengan kontrol yang mudah!
+              </div>
+            </div>
+            
+            <!-- Gameplay Elements -->
+            <div class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-4 mb-4">
+              <h2 class="font-bold text-lg text-gray-800 mb-3">🏍️ Elemen Permainan</h2>
+              <div class="space-y-3">
+                <div class="flex items-start gap-3 bg-white rounded-lg p-3">
+                  <div class="text-3xl">🪨</div>
+                  <div class="flex-1">
+                    <p class="font-bold text-gray-800">Rintangan</p>
+                    <p class="text-sm text-gray-600">Hindari batu, cone, lubang & oli di jalan. Jika terkena, Anda harus menjawab soal!</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 bg-white rounded-lg p-3">
+                  <div class="text-3xl">💰</div>
+                  <div class="flex-1">
+                    <p class="font-bold text-gray-800">Koin Bonus</p>
+                    <p class="text-sm text-gray-600">Kumpulkan koin untuk mendapat poin tambahan tanpa menjawab soal!</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3 bg-white rounded-lg p-3">
+                  <div class="text-3xl">❤️</div>
+                  <div class="flex-1">
+                    <p class="font-bold text-gray-800">Nyawa (3x)</p>
+                    <p class="text-sm text-gray-600">Setiap jawaban salah mengurangi nyawa. Game over jika nyawa habis!</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Question System -->
+            <div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 mb-4">
+              <h2 class="font-bold text-lg text-gray-800 mb-3">��� Sistem Pertanyaan</h2>
+              <div class="space-y-2 text-sm text-gray-700">
+                <div class="flex items-start gap-2">
+                  <span class="text-green-600 font-bold">✓</span>
+                  <p><strong>Jawaban Benar:</strong> Dapat poin bonus (50-100 poin) + lanjut main</p>
+                </div>
+                <div class="flex items-start gap-2">
+                  <span class="text-red-600 font-bold">��</span>
+                  <p><strong>Jawaban Salah:</strong> Nyawa berkurang 1 + lanjut main</p>
+                </div>
+                <div class="flex items-start gap-2">
+                  <span class="text-blue-600 font-bold">🔊</span>
+                  <p><strong>Audio:</strong> Soal dibacakan otomatis (bisa dimatikan)</p>
+                </div>
+                <div class="flex items-start gap-2">
+                  <span class="text-purple-600 font-bold">💡</span>
+                  <p><strong>Penjelasan:</strong> Setiap soal ada penjelasan materinya</p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Difficulty Levels -->
+            <div class="bg-gradient-to-r from-yellow-50 to-amber-50 rounded-xl p-4 mb-4">
+              <h2 class="font-bold text-lg text-gray-800 mb-3">⭐ Level Kesulitan</h2>
+              <div class="space-y-2">
+                <div class="bg-gradient-to-r from-green-100 to-emerald-100 rounded-lg p-3">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xl">���</span>
+                    <span class="font-bold text-green-700">MUDAH</span>
+                  </div>
+                  <p class="text-sm text-gray-600">• Soal dasar • Rintangan jarang muncul • +50 poin/soal • +10 poin/koin</p>
+                </div>
+                <div class="bg-gradient-to-r from-yellow-100 to-orange-100 rounded-lg p-3">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xl">🔥</span>
+                    <span class="font-bold text-orange-600">SEDANG</span>
+                  </div>
+                  <p class="text-sm text-gray-600">• Soal menengah • Rintangan sedang • +75 poin/soal • +20 poin/koin</p>
+                </div>
+                <div class="bg-gradient-to-r from-red-100 to-purple-100 rounded-lg p-3">
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-xl">💀</span>
+                    <span class="font-bold text-purple-700">SULIT</span>
+                  </div>
+                  <p class="text-sm text-gray-600">• Soal lanjutan • Rintangan banyak • +100 poin/soal • +30 poin/koin</p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Winning Criteria -->
+            <div class="bg-gradient-to-r from-indigo-50 to-blue-50 rounded-xl p-4 mb-4">
+              <h2 class="font-bold text-lg text-gray-800 mb-3">🏆 Kriteria Kompeten</h2>
+              <div class="space-y-2 text-sm text-gray-700">
+                <p>• <strong>Skor:</strong> 15 poin per jawaban benar + 5 poin per koin</p>
+                <p>• <strong>Target Minimum:</strong> 70 poin (mudah dicapai!)</p>
+                <p>• <strong>Akurasi:</strong> Minimal 50% jawaban benar</p>
+                <p>• <strong>Waktu:</strong> Setiap level dibatasi 20 detik</p>
+                <p>• <strong>Strategi:</strong> Jawab 5 soal benar (75 poin) + kumpulkan koin = Kompeten!</p>
+                <p>• <strong>Sertifikat:</strong> Otomatis muncul jika kompeten (≥70 poin + akurasi ≥50%)</p>
+                <p>• <strong>Multiplayer:</strong> Pemain dengan skor tertinggi menang</p>
+                <p>• <strong>Leaderboard:</strong> Top 10 pemain dengan skor terbaik</p>
+              </div>
+            </div>
+            
+            <!-- Pro Tips -->
+            <div class="bg-gradient-to-r from-pink-50 to-rose-50 rounded-xl p-4 mb-4">
+              <h2 class="font-bold text-lg text-gray-800 mb-3">💎 Tips Pro</h2>
+              <div class="space-y-2 text-sm text-gray-700">
+                <p>🎯 <strong>Fokus Menghindar:</strong> Lebih baik hindari rintangan daripada harus jawab soal</p>
+                <p>💰 <strong>Kumpulkan Koin:</strong> Koin = poin gratis tanpa risiko</p>
+                <p>📚 <strong>Baca Penjelasan:</strong> Pelajari penjelasan untuk jawab soal berikutnya</p>
+                <p>🎧 <strong>Gunakan Audio:</strong> Dengarkan soal sambil fokus ke layar</p>
+                <p>⏸️ <strong>Pause Bijak:</strong> Istirahat sejenak jika butuh konsentrasi</p>
+              </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="space-y-3">
+              <button onclick="startTutorial()" class="btn-primary w-full py-4 rounded-xl text-white font-bold text-lg shadow-lg flex items-center justify-center gap-2">
+                <span>🎓</span>
+                <span>MULAI TUTORIAL INTERAKTIF</span>
+              </button>
+              <button onclick="backToMenu()" class="btn-secondary w-full py-3 rounded-xl text-white font-bold">
+                ← KEMBALI KE MENU
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    // Menu Screen
+    function renderMenu(container) {
+      container.innerHTML = `
+        <div class="game-container h-full w-full flex flex-col items-center justify-center p-4 relative overflow-hidden">
+          <!-- Clouds -->
+          <div class="absolute top-10 left-0 w-20 h-10 bg-white rounded-full opacity-80 cloud" style="animation-delay: 0s;"></div>
+          <div class="absolute top-20 left-0 w-32 h-16 bg-white rounded-full opacity-70 cloud" style="animation-delay: 5s;"></div>
+          <div class="absolute top-5 left-0 w-24 h-12 bg-white rounded-full opacity-60 cloud" style="animation-delay: 10s;"></div>
+          
+          <!-- Mountains -->
+          <div class="absolute bottom-32 left-10 w-40 h-32 bg-gradient-to-t from-green-700 to-green-500 mountain"></div>
+          <div class="absolute bottom-32 left-32 w-60 h-48 bg-gradient-to-t from-green-800 to-green-600 mountain"></div>
+          <div class="absolute bottom-32 right-20 w-48 h-40 bg-gradient-to-t from-green-700 to-green-500 mountain"></div>
+          
+          <!-- Trees -->
+          <div class="absolute bottom-20 left-20 w-16 h-24 bg-gradient-to-t from-green-900 to-green-600 tree"></div>
+          <div class="absolute bottom-20 right-32 w-12 h-20 bg-gradient-to-t from-green-900 to-green-600 tree"></div>
+          
+          <!-- Ground -->
+          <div class="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-green-800 to-green-600"></div>
+          
+          <!-- Main Content -->
+          <div class="card rounded-3xl shadow-2xl p-8 max-w-md w-full text-center fade-in z-10">
+            <!-- Logo -->
+            <div class="mb-6">
+              <svg class="w-24 h-24 mx-auto" viewBox="0 0 100 100">
+                <!-- Motorcycle Icon -->
+                <ellipse cx="25" cy="70" rx="15" ry="15" fill="#333" class="wheel-spin"/>
+                <ellipse cx="75" cy="70" rx="15" ry="15" fill="#333" class="wheel-spin"/>
+                <ellipse cx="25" cy="70" rx="8" ry="8" fill="#666"/>
+                <ellipse cx="75" cy="70" rx="8" ry="8" fill="#666"/>
+                <path d="M20 65 Q35 40 50 45 Q65 40 80 65" fill="none" stroke="#FF6B35" stroke-width="6"/>
+                <path d="M45 45 L55 25 L60 25 L55 45" fill="#FF6B35"/>
+                <circle cx="57" cy="22" r="8" fill="#333"/>
+                <path d="M30 55 Q40 35 55 40" fill="none" stroke="#4ECDC4" stroke-width="4"/>
+                <ellipse cx="50" cy="50" rx="5" ry="8" fill="#333"/>
+              </svg>
+            </div>
+            
+            <h1 class="title-font text-3xl font-bold mb-2" style="color: ${config.primary_color}" id="game-title">${config.game_title}</h1>
+            <p class="text-gray-600 mb-6" id="welcome-msg">${config.welcome_message}</p>
+            
+            <!-- Player Name Input -->
+            <div class="mb-4">
+              <input 
+                type="text" 
+                id="playerName" 
+                placeholder="Nama Siswa" 
+                class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-orange-400 focus:outline-none text-center text-lg"
+                value="${gameState.playerName}"
+              />
+            </div>
+            
+            <div class="mb-4">
+              <input 
+                type="text" 
+                id="className" 
+                placeholder="Kelas (contoh: X-A)" 
+                class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-orange-400 focus:outline-none text-center"
+                value="${gameState.className}"
+              />
+            </div>
+            
+            <div class="mb-6">
+              <input 
+                type="text" 
+                id="teacherName" 
+                placeholder="Nama Guru" 
+                class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-orange-400 focus:outline-none text-center"
+                value="${gameState.teacherName}"
+              />
+            </div>
+            
+            <!-- Sound Toggle -->
+            <div class="flex items-center justify-center gap-2 mb-6">
+              <span class="text-gray-600">Suara:</span>
+              <button onclick="toggleSound()" class="px-4 py-2 rounded-lg ${gameState.soundEnabled ? 'bg-green-500' : 'bg-gray-400'} text-white font-bold transition-all">
+                ${gameState.soundEnabled ? '🔊 ON' : '�� OFF'}
+              </button>
+            </div>
+            
+            <!-- Menu Buttons -->
+            <div class="space-y-3">
+              <button onclick="startGame()" class="btn-primary w-full py-4 rounded-xl text-white font-bold text-lg shadow-lg">
+                🎮 MULAI BERMAIN
+              </button>
+              <button onclick="showHowToPlay()" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold shadow-lg hover:from-purple-600 hover:to-indigo-700 transition-all">
+                📖 CARA BERMAIN
+              </button>
+              <button onclick="showLeaderboard()" class="btn-secondary w-full py-3 rounded-xl text-white font-bold shadow-lg">
+                🏆 LEADERBOARD
+              </button>
+            </div>
+            
+            <!-- Quick Tips -->
+            <div class="mt-6 text-sm text-gray-500 bg-blue-50 rounded-lg p-3">
+              <p class="font-bold text-blue-600 mb-1">�� Tips Cepat:</p>
+              <p>• 📱 Mainkan di HP atau 💻 Papan Digital</p>
+              <p>• 👆 Geser layar untuk kontrol mudah</p>
+              <p>• 🎯 Hindari rintangan, kumpulkan koin</p>
+              <p>• 📚 Jawab soal dengan benar!</p>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.getElementById('playerName').addEventListener('input', (e) => {
+        gameState.playerName = e.target.value;
+      });
+      
+      document.getElementById('className').addEventListener('input', (e) => {
+        gameState.className = e.target.value;
+      });
+      
+      document.getElementById('teacherName').addEventListener('input', (e) => {
+        gameState.teacherName = e.target.value;
+      });
+    }
+    
+    function toggleSound() {
+      gameState.soundEnabled = !gameState.soundEnabled;
+      render();
+    }
+    
+    function startGame() {
+      if (!gameState.playerName.trim()) {
+        alert('Mohon isi Nama Siswa terlebih dahulu!');
+        return;
+      }
+      if (!gameState.className.trim()) {
+        alert('Mohon isi Kelas terlebih dahulu!');
+        return;
+      }
+      if (!gameState.teacherName.trim()) {
+        gameState.teacherName = config.teacher_name || 'Nama Guru';
+      }
+      
+      gameState.screen = 'modeSelect';
+      render();
+    }
+    
+    function showLeaderboard() {
+      gameState.screen = 'leaderboard';
+      render();
+    }
+    
+    function showHowToPlay() {
+      gameState.screen = 'howToPlay';
+      render();
+    }
+    
+    function startTutorial() {
+      gameState.showTutorial = true;
+      gameState.tutorialStep = 0;
+      selectMode('single');
+    }
+    
+    // Mode Select Screen
+    function renderModeSelect(container) {
+      container.innerHTML = `
+        <div class="game-container h-full w-full flex flex-col items-center justify-center p-4">
+          <div class="card rounded-3xl shadow-2xl p-8 max-w-md w-full text-center fade-in">
+            <h2 class="title-font text-2xl font-bold mb-6" style="color: ${config.primary_color}">Pilih Mode Permainan</h2>
+            
+            <div class="space-y-4">
+              <button onclick="selectMode('single')" class="btn-primary w-full py-6 rounded-xl text-white font-bold text-lg shadow-lg flex items-center justify-center gap-3">
+                <span class="text-3xl">👤</span>
+                <div class="text-left">
+                  <div class="text-xl">Single Player</div>
+                  <div class="text-sm opacity-80">Bermain sendiri</div>
+                </div>
+              </button>
+              
+              <button onclick="selectMode('multi')" class="btn-secondary w-full py-6 rounded-xl text-white font-bold text-lg shadow-lg flex items-center justify-center gap-3">
+                <span class="text-3xl">👥</span>
+                <div class="text-left">
+                  <div class="text-xl">Multiplayer</div>
+                  <div class="text-sm opacity-80">Bermain bergantian (2 pemain)</div>
+                </div>
+              </button>
+            </div>
+            
+            <button onclick="backToMenu()" class="mt-6 text-gray-500 hover:text-gray-700">
+              ← Kembali ke Menu
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    
+    function selectMode(mode) {
+      gameState.gameMode = mode;
+      if (mode === 'multi') {
+        gameState.playerNames[0] = gameState.playerName;
+        gameState.screen = 'multiPlayerSetup';
+        renderMultiPlayerSetup(document.getElementById('app'));
+      } else {
+        gameState.screen = 'levelSelect';
+        render();
+      }
+    }
+    
+    function renderMultiPlayerSetup(container) {
+      container.innerHTML = `
+        <div class="game-container h-full w-full flex flex-col items-center justify-center p-4">
+          <div class="card rounded-3xl shadow-2xl p-8 max-w-md w-full text-center fade-in">
+            <h2 class="title-font text-2xl font-bold mb-6" style="color: ${config.primary_color}">Setup Multiplayer</h2>
+            
+            <div class="space-y-4 mb-6">
+              <div>
+                <label class="block text-gray-600 mb-2">Pemain 1:</label>
+                <input 
+                  type="text" 
+                  id="player1Name" 
+                  placeholder="Nama Pemain 1" 
+                  class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-orange-400 focus:outline-none text-center"
+                  value="${gameState.playerNames[0]}"
+                />
+              </div>
+              <div>
+                <label class="block text-gray-600 mb-2">Pemain 2:</label>
+                <input 
+                  type="text" 
+                  id="player2Name" 
+                  placeholder="Nama Pemain 2" 
+                  class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-teal-400 focus:outline-none text-center"
+                  value="${gameState.playerNames[1]}"
+                />
+              </div>
+            </div>
+            
+            <button onclick="confirmMultiplayer()" class="btn-primary w-full py-4 rounded-xl text-white font-bold text-lg shadow-lg">
+              LANJUTKAN →
+            </button>
+            
+            <button onclick="gameState.screen = 'modeSelect'; render();" class="mt-4 text-gray-500 hover:text-gray-700">
+              ← Kembali
+            </button>
+          </div>
+        </div>
+      `;
+      
+      document.getElementById('player1Name').addEventListener('input', (e) => {
+        gameState.playerNames[0] = e.target.value;
+      });
+      document.getElementById('player2Name').addEventListener('input', (e) => {
+        gameState.playerNames[1] = e.target.value;
+      });
+    }
+    
+    function confirmMultiplayer() {
+      if (!gameState.playerNames[0].trim()) gameState.playerNames[0] = 'Pemain 1';
+      if (!gameState.playerNames[1].trim()) gameState.playerNames[1] = 'Pemain 2';
+      gameState.screen = 'levelSelect';
+      render();
+    }
+    
+    function backToMenu() {
+      gameState.screen = 'menu';
+      render();
+    }
+    
+    // Level Select Screen
+    function renderLevelSelect(container) {
+      container.innerHTML = `
+        <div class="game-container h-full w-full flex flex-col items-center justify-center p-4">
+          <div class="card rounded-3xl shadow-2xl p-8 max-w-md w-full text-center fade-in">
+            <h2 class="title-font text-2xl font-bold mb-6" style="color: ${config.primary_color}">Pilih Tingkat Kesulitan</h2>
+            
+            <div class="space-y-4">
+              <button onclick="selectLevel('easy')" class="w-full py-5 rounded-xl text-white font-bold text-lg shadow-lg bg-gradient-to-r from-green-400 to-green-600 hover:from-green-500 hover:to-green-700 transition-all flex items-center justify-center gap-3">
+                <span class="text-2xl">🌱</span>
+                <div class="text-left">
+                  <div class="text-xl">MUDAH</div>
+                  <div class="text-sm opacity-80">Soal dasar, rintangan sedikit</div>
+                </div>
+              </button>
+              
+              <button onclick="selectLevel('medium')" class="w-full py-5 rounded-xl text-white font-bold text-lg shadow-lg bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-orange-600 transition-all flex items-center justify-center gap-3">
+                <span class="text-2xl">🔥</span>
+                <div class="text-left">
+                  <div class="text-xl">SEDANG</div>
+                  <div class="text-sm opacity-80">Soal menengah, rintangan lebih banyak</div>
+                </div>
+              </button>
+              
+              <button onclick="selectLevel('hard')" class="w-full py-5 rounded-xl text-white font-bold text-lg shadow-lg bg-gradient-to-r from-red-500 to-purple-600 hover:from-red-600 hover:to-purple-700 transition-all flex items-center justify-center gap-3">
+                <span class="text-2xl">💀</span>
+                <div class="text-left">
+                  <div class="text-xl">SULIT</div>
+                  <div class="text-sm opacity-80">Soal lanjutan, rintangan banyak</div>
+                </div>
+              </button>
+            </div>
+            
+            <button onclick="gameState.screen = 'modeSelect'; render();" class="mt-6 text-gray-500 hover:text-gray-700">
+              ← Kembali
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    
+    function selectLevel(level) {
+      gameState.level = level;
+      initGame();
+    }
+    
+    // Initialize Game
+    function initGame() {
+      gameState.screen = 'game';
+      gameState.score = [0, 0];
+      gameState.lives = [3, 3];
+      gameState.correctAnswers = [0, 0];
+      gameState.totalQuestions = [0, 0];
+      gameState.motorX = 50;
+      gameState.obstacles = [];
+      gameState.coins = [];
+      gameState.isPaused = false;
+      gameState.isGameOver = false;
+      gameState.currentPlayer = 0;
+      gameState.gameStartTime = Date.now();
+      gameState.combo = 0;
+      gameState.maxCombo = 0;
+      
+      // Set time limit - 30 seconds for all levels (increased from 20)
+      gameState.timeLimit = 30;
+      gameState.timeRemaining = gameState.timeLimit;
+      
+      speak(`Permainan dimulai! Level ${gameState.level === 'easy' ? 'mudah' : gameState.level === 'medium' ? 'sedang' : 'sulit'}`);
+      
+      // Start timer
+      startTimer();
+      
+      render();
+      startGameLoop();
+    }
+    
+    function startTimer() {
+      if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+      
+      gameState.timerInterval = setInterval(() => {
+        if (!gameState.isPaused && !gameState.isGameOver && gameState.screen === 'game') {
+          gameState.timeRemaining--;
+          updateTimerDisplay();
+          
+          // Warning when time running out
+          if (gameState.timeRemaining === 20) {
+            speak('Waktu tersisa 20 detik!');
+          } else if (gameState.timeRemaining === 10) {
+            speak('Waktu tersisa 10 detik!');
+          }
+          
+          if (gameState.timeRemaining <= 0) {
+            clearInterval(gameState.timerInterval);
+            timeUp();
+          }
+        }
+      }, 1000);
+    }
+    
+    function updateTimerDisplay() {
+      const timerEl = document.getElementById('timer');
+      if (timerEl) {
+        const minutes = Math.floor(gameState.timeRemaining / 60);
+        const seconds = gameState.timeRemaining % 60;
+        timerEl.textContent = `${minutes}:${String(seconds).padStart(2, '0')}`;
+        
+        // Change color when time running out
+        if (gameState.timeRemaining <= 10) {
+          timerEl.className = 'font-bold text-lg text-red-500 animate-pulse';
+        } else if (gameState.timeRemaining <= 30) {
+          timerEl.className = 'font-bold text-lg text-yellow-400';
+        } else {
+          timerEl.className = 'font-bold text-lg text-white';
+        }
+      }
+    }
+    
+    function timeUp() {
+      gameState.isGameOver = true;
+      if (gameLoopInterval) clearInterval(gameLoopInterval);
+      if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+      
+      playSound('gameOver');
+      speak('Waktu habis!');
+      
+      showTimeUpScreen();
+    }
+    
+    function showTimeUpScreen() {
+      const container = document.getElementById('app');
+      
+      container.innerHTML = `
+        <div class="h-full w-full bg-gradient-to-br from-red-900 via-orange-900 to-red-800 flex items-center justify-center p-4">
+          <div class="card rounded-3xl shadow-2xl p-8 max-w-md w-full text-center fade-in">
+            <div class="text-6xl mb-4 shake">⏰</div>
+            <h2 class="title-font text-3xl font-bold text-red-600 mb-2">WAKTU HABIS!</h2>
+            <p class="text-gray-600 mb-6">Waktumu untuk menyelesaikan level ${gameState.level.toUpperCase()} telah habis.</p>
+            
+            <div class="bg-gray-50 rounded-xl p-4 mb-6">
+              <p class="text-sm text-gray-500 mb-2">Skor Sementara</p>
+              <p class="text-3xl font-bold text-orange-600">${gameState.score[gameState.currentPlayer]}</p>
+            </div>
+            
+            <div class="space-y-3">
+              <button onclick="retryLevel()" class="btn-primary w-full py-4 rounded-xl text-white font-bold text-lg">
+                🔄 ULANGI LEVEL
+              </button>
+              <button onclick="backToMenu()" class="w-full py-3 rounded-xl bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">
+                🏠 MENU UTAMA
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function retryLevel() {
+      initGame();
+    }
+    
+    // Game Screen
+    function renderGame(container) {
+      const currentPlayerName = gameState.gameMode === 'single' ? gameState.playerName : gameState.playerNames[gameState.currentPlayer];
+      const levelColors = {
+        easy: 'from-green-400 to-green-600',
+        medium: 'from-yellow-400 to-orange-500',
+        hard: 'from-red-500 to-purple-600'
+      };
+      
+      container.innerHTML = `
+        <div class="h-full w-full flex flex-col relative overflow-hidden">
+          <!-- HUD -->
+          <div class="bg-gray-900 text-white p-3 flex justify-between items-center z-20">
+            <div class="flex items-center gap-4">
+              <div class="text-lg font-bold">${currentPlayerName}</div>
+              <div class="bg-gradient-to-r ${levelColors[gameState.level]} px-3 py-1 rounded-full text-sm">
+                ${gameState.level.toUpperCase()}
+              </div>
+              ${gameState.combo > 1 ? `
+              <div class="bg-gradient-to-r from-purple-500 to-pink-500 px-3 py-1 rounded-full text-sm font-bold animate-pulse">
+                🔥 COMBO x${gameState.combo}
+              </div>
+              ` : ''}
+            </div>
+            <div class="flex items-center gap-4">
+              <div class="flex items-center gap-2 bg-gray-800 px-3 py-1 rounded-lg">
+                <span>⏱️</span>
+                <span id="timer" class="font-bold text-lg text-white">${Math.floor(gameState.timeRemaining / 60)}:${String(gameState.timeRemaining % 60).padStart(2, '0')}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                ${Array(gameState.lives[gameState.currentPlayer]).fill('❤️').join('')}
+                ${Array(3 - gameState.lives[gameState.currentPlayer]).fill('🖤').join('')}
+              </div>
+              <div class="text-yellow-400 font-bold">⭐ ${gameState.score[gameState.currentPlayer]}</div>
+              <button onclick="togglePause()" class="bg-gray-700 px-3 py-1 rounded-lg hover:bg-gray-600">
+                ${gameState.isPaused ? '▶️' : '⏸️'}
+              </button>
+            </div>
+          </div>
+          
+          <!-- Tutorial Overlay -->
+          ${gameState.showTutorial ? `
+          <div class="absolute inset-0 bg-black bg-opacity-60 z-30 flex items-center justify-center pointer-events-none">
+            <div class="card rounded-2xl p-6 max-w-md mx-4 fade-in pointer-events-auto">
+              ${gameState.tutorialStep === 0 ? `
+                <h2 class="title-font text-2xl font-bold mb-3 text-center" style="color: ${config.primary_color}">🏍️ Selamat Datang!</h2>
+                <p class="text-gray-700 mb-4">Mari belajar cara bermain! Gunakan tombol ← → di bawah untuk menggerakkan motor.</p>
+                <div class="flex justify-center gap-4 mb-4">
+                  <div class="w-16 h-16 bg-gradient-to-br from-gray-600 to-gray-800 rounded-full text-white text-3xl font-bold flex items-center justify-center animate-pulse">←</div>
+                  <div class="w-16 h-16 bg-gradient-to-br from-gray-600 to-gray-800 rounded-full text-white text-3xl font-bold flex items-center justify-center animate-pulse">→</div>
+                </div>
+                <button onclick="nextTutorialStep()" class="btn-primary w-full py-3 rounded-xl text-white font-bold">
+                  Lanjut →
+                </button>
+              ` : gameState.tutorialStep === 1 ? `
+                <h2 class="title-font text-2xl font-bold mb-3 text-center" style="color: ${config.primary_color}">🪨 Hindari Rintangan</h2>
+                <p class="text-gray-700 mb-4">Hindari batu, cone, lubang, dan oli di jalan. Jika terkena, Anda harus menjawab soal!</p>
+                <div class="flex justify-center gap-3 mb-4">
+                  <div class="text-4xl">🪨</div>
+                  <div class="text-4xl">🚧</div>
+                  <div class="text-4xl">�����️</div>
+                  <div class="text-4xl">🛢️</div>
+                </div>
+                <button onclick="nextTutorialStep()" class="btn-primary w-full py-3 rounded-xl text-white font-bold">
+                  Lanjut →
+                </button>
+              ` : gameState.tutorialStep === 2 ? `
+                <h2 class="title-font text-2xl font-bold mb-3 text-center" style="color: ${config.primary_color}">💰 Kumpulkan Koin</h2>
+                <p class="text-gray-700 mb-4">Ambil koin emas untuk poin bonus tanpa harus menjawab soal!</p>
+                <div class="flex justify-center mb-4">
+                  <div class="text-6xl coin-spin">💰</div>
+                </div>
+                <button onclick="nextTutorialStep()" class="btn-primary w-full py-3 rounded-xl text-white font-bold">
+                  Lanjut →
+                </button>
+              ` : `
+                <h2 class="title-font text-2xl font-bold mb-3 text-center" style="color: ${config.primary_color}">✅ Siap Bermain!</h2>
+                <p class="text-gray-700 mb-4">Ingat: Jawab soal dengan benar untuk mendapat poin. Jawaban salah mengurangi nyawa!</p>
+                <div class="bg-green-50 rounded-lg p-3 mb-4">
+                  <p class="text-sm text-green-800 font-medium">�� Tips: Fokus hindari rintangan & kumpulkan koin!</p>
+                </div>
+                <button onclick="endTutorial()" class="btn-primary w-full py-3 rounded-xl text-white font-bold">
+                  🎮 MULAI MAIN!
+                </button>
+              `}
+            </div>
+          </div>
+          ` : ''}
+          
+          ${gameState.gameMode === 'multi' ? `
+          <div class="bg-gray-800 text-white py-2 px-4 flex justify-center gap-8 text-sm">
+            <div class="${gameState.currentPlayer === 0 ? 'text-yellow-400 font-bold' : 'opacity-60'}">
+              👤 ${gameState.playerNames[0]}: ${gameState.score[0]} pts
+            </div>
+            <div class="${gameState.currentPlayer === 1 ? 'text-yellow-400 font-bold' : 'opacity-60'}">
+              👤 ${gameState.playerNames[1]}: ${gameState.score[1]} pts
+            </div>
+          </div>
+          ` : ''}
+          
+          <!-- Game Area -->
+          <div class="flex-1 relative overflow-hidden" id="gameArea">
+            <!-- Sky Background -->
+            <div class="absolute inset-0 bg-gradient-to-b from-sky-400 via-sky-300 to-sky-200">
+              <!-- Sun -->
+              <div class="absolute top-8 right-8 w-16 h-16 bg-yellow-300 rounded-full shadow-lg" style="box-shadow: 0 0 60px 20px rgba(255, 220, 100, 0.5);"></div>
+              
+              <!-- Clouds -->
+              <div class="absolute top-12 left-10 w-20 h-8 bg-white rounded-full opacity-90 cloud" style="animation-duration: 25s;"></div>
+              <div class="absolute top-8 left-40 w-28 h-10 bg-white rounded-full opacity-80 cloud" style="animation-duration: 30s; animation-delay: 3s;"></div>
+              <div class="absolute top-20 right-20 w-24 h-9 bg-white rounded-full opacity-85 cloud" style="animation-duration: 22s; animation-delay: 7s;"></div>
+            </div>
+            
+            <!-- Mountains Background -->
+            <div class="absolute bottom-24 left-0 right-0 h-40">
+              <div class="absolute bottom-0 left-5 w-32 h-28 bg-gradient-to-t from-emerald-700 to-emerald-500 mountain opacity-60"></div>
+              <div class="absolute bottom-0 left-24 w-48 h-36 bg-gradient-to-t from-emerald-800 to-emerald-600 mountain opacity-70"></div>
+              <div class="absolute bottom-0 right-10 w-40 h-32 bg-gradient-to-t from-emerald-700 to-emerald-500 mountain opacity-60"></div>
+              <div class="absolute bottom-0 right-32 w-36 h-28 bg-gradient-to-t from-emerald-600 to-emerald-400 mountain opacity-50"></div>
+            </div>
+            
+            <!-- Ground/Grass -->
+            <div class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-green-700 via-green-600 to-green-500">
+              <!-- Grass texture -->
+              <div class="absolute top-0 left-0 right-0 h-3 bg-gradient-to-b from-green-400 to-transparent"></div>
+            </div>
+            
+            <!-- Road -->
+            <div class="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-48 h-full">
+              <div class="road w-full h-full road-animate relative">
+                <!-- Road edges -->
+                <div class="absolute left-0 top-0 bottom-0 w-2 bg-white"></div>
+                <div class="absolute right-0 top-0 bottom-0 w-2 bg-white"></div>
+                <!-- Center line -->
+                <div class="absolute left-1/2 transform -translate-x-1/2 top-0 bottom-0 w-2 road-line road-animate"></div>
+              </div>
+            </div>
+            
+            <!-- Trees on sides -->
+            <div class="absolute bottom-24 left-8 w-10 h-16 bg-gradient-to-t from-green-900 to-green-600 tree"></div>
+            <div class="absolute bottom-24 left-24 w-8 h-12 bg-gradient-to-t from-green-800 to-green-500 tree"></div>
+            <div class="absolute bottom-24 right-8 w-10 h-16 bg-gradient-to-t from-green-900 to-green-600 tree"></div>
+            <div class="absolute bottom-24 right-20 w-8 h-14 bg-gradient-to-t from-green-800 to-green-500 tree"></div>
+            
+            <!-- Obstacles Container -->
+            <div id="obstaclesContainer" class="absolute inset-0 pointer-events-none"></div>
+            
+            <!-- Motorcycle -->
+            <div id="motorcycle" class="absolute transition-all duration-100 motorcycle-bounce" style="left: calc(${gameState.motorX}% - 40px); bottom: 30px; width: 80px; height: 90px;">
+              <svg viewBox="0 0 100 100" class="w-full h-full">
+                <defs>
+                  <linearGradient id="bikeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:#FF6B35;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#E85A2A;stop-opacity:1" />
+                  </linearGradient>
+                  <linearGradient id="metalGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#E0E0E0;stop-opacity:1" />
+                    <stop offset="50%" style="stop-color:#BDBDBD;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#9E9E9E;stop-opacity:1" />
+                  </linearGradient>
+                  <radialGradient id="wheelGradient">
+                    <stop offset="0%" style="stop-color:#333;stop-opacity:1" />
+                    <stop offset="70%" style="stop-color:#1a1a1a;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#000;stop-opacity:1" />
+                  </radialGradient>
+                  <filter id="shadow">
+                    <feDropShadow dx="2" dy="2" stdDeviation="2" flood-opacity="0.3"/>
+                  </filter>
+                </defs>
+                
+                <!-- Back Wheel -->
+                <g class="wheel-spin" style="transform-origin: 22px 75px;">
+                  <circle cx="22" cy="75" r="14" fill="url(#wheelGradient)" filter="url(#shadow)"/>
+                  <circle cx="22" cy="75" r="12" fill="#1a1a1a" stroke="#666" stroke-width="1"/>
+                  <circle cx="22" cy="75" r="8" fill="#2a2a2a"/>
+                  <circle cx="22" cy="75" r="4" fill="url(#metalGradient)"/>
+                  <!-- Spokes -->
+                  <line x1="22" y1="67" x2="22" y2="83" stroke="#444" stroke-width="1.5"/>
+                  <line x1="14" y1="75" x2="30" y2="75" stroke="#444" stroke-width="1.5"/>
+                  <line x1="16" y1="69" x2="28" y2="81" stroke="#444" stroke-width="1"/>
+                  <line x1="28" y1="69" x2="16" y2="81" stroke="#444" stroke-width="1"/>
+                </g>
+                
+                <!-- Front Wheel -->
+                <g class="wheel-spin" style="transform-origin: 72px 75px;">
+                  <circle cx="72" cy="75" r="14" fill="url(#wheelGradient)" filter="url(#shadow)"/>
+                  <circle cx="72" cy="75" r="12" fill="#1a1a1a" stroke="#666" stroke-width="1"/>
+                  <circle cx="72" cy="75" r="8" fill="#2a2a2a"/>
+                  <circle cx="72" cy="75" r="4" fill="url(#metalGradient)"/>
+                  <!-- Spokes -->
+                  <line x1="72" y1="67" x2="72" y2="83" stroke="#444" stroke-width="1.5"/>
+                  <line x1="64" y1="75" x2="80" y2="75" stroke="#444" stroke-width="1.5"/>
+                  <line x1="66" y1="69" x2="78" y2="81" stroke="#444" stroke-width="1"/>
+                  <line x1="78" y1="69" x2="66" y2="81" stroke="#444" stroke-width="1"/>
+                </g>
+                
+                <!-- Rear Suspension & Swing Arm -->
+                <path d="M22 65 L28 50 L40 52" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="40" cy="52" r="2" fill="#666"/>
+                
+                <!-- Main Frame -->
+                <path d="M28 50 L35 40 L50 42 L60 38 L72 60" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round" filter="url(#shadow)"/>
+                <path d="M35 40 L40 52" fill="none" stroke="#222" stroke-width="3"/>
+                
+                <!-- Engine Block -->
+                <rect x="28" y="50" width="18" height="16" rx="2" fill="#333" filter="url(#shadow)"/>
+                <rect x="30" y="52" width="14" height="4" fill="#444"/>
+                <rect x="30" y="58" width="14" height="3" rx="1" fill="url(#metalGradient)"/>
+                <circle cx="35" cy="58" r="2" fill="#222"/>
+                <circle cx="40" cy="58" r="2" fill="#222"/>
+                
+                <!-- Exhaust Pipe -->
+                <path d="M28 60 L20 64 L16 65" fill="none" stroke="url(#metalGradient)" stroke-width="3" stroke-linecap="round"/>
+                <ellipse cx="16" cy="65" rx="3" ry="2" fill="#555"/>
+                
+                <!-- Fuel Tank -->
+                <ellipse cx="50" cy="40" rx="14" ry="10" fill="url(#bikeGradient)" filter="url(#shadow)"/>
+                <ellipse cx="50" cy="38" rx="10" ry="6" fill="#FF8C5A" opacity="0.6"/>
+                <ellipse cx="48" cy="37" rx="4" ry="2" fill="#FFA07A" opacity="0.8"/>
+                
+                <!-- Seat -->
+                <path d="M38 42 Q45 38 52 40 Q54 42 52 44 Q45 46 38 44 Z" fill="#1a1a1a" filter="url(#shadow)"/>
+                <path d="M40 43 Q45 40 50 42" fill="none" stroke="#333" stroke-width="0.5"/>
+                
+                <!-- Front Fork -->
+                <path d="M72 60 L76 42 L78 35" fill="none" stroke="url(#metalGradient)" stroke-width="4" stroke-linecap="round" filter="url(#shadow)"/>
+                <path d="M70 60 L74 42 L76 35" fill="none" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round"/>
+                
+                <!-- Handlebar -->
+                <path d="M76 35 L82 32 L88 32" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="88" cy="32" r="3" fill="#666" stroke="#333" stroke-width="1"/>
+                <circle cx="76" cy="35" r="2" fill="#444"/>
+                
+                <!-- Headlight -->
+                <ellipse cx="78" cy="38" rx="5" ry="6" fill="#FFE066" filter="url(#shadow)"/>
+                <ellipse cx="78" cy="37" rx="3" ry="4" fill="#FFEB99"/>
+                <ellipse cx="77" cy="36" rx="1.5" ry="2" fill="#FFF"/>
+                
+                <!-- Windshield -->
+                <path d="M76 35 L74 25 L80 26 L78 35" fill="#4DD0E1" opacity="0.4" stroke="#26C6DA" stroke-width="1"/>
+                
+                <!-- Rear View Mirror -->
+                <line x1="82" y1="32" x2="85" y2="28" stroke="#333" stroke-width="1.5"/>
+                <ellipse cx="86" cy="27" rx="3" ry="2" fill="#90CAF9" opacity="0.6" stroke="#333" stroke-width="0.5"/>
+                
+                <!-- Rider -->
+                <g filter="url(#shadow)">
+                  <!-- Body -->
+                  <ellipse cx="42" cy="28" rx="7" ry="9" fill="#1565C0"/>
+                  <path d="M38 30 L38 38 L46 38 L46 30" fill="#1976D2"/>
+                  <!-- Arms -->
+                  <path d="M38 30 Q35 32 35 35 L35 38" fill="none" stroke="#1565C0" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M46 30 Q58 32 70 32" fill="none" stroke="#1565C0" stroke-width="3" stroke-linecap="round"/>
+                  <!-- Hands -->
+                  <circle cx="35" cy="38" r="2" fill="#FFD7A8"/>
+                  <circle cx="70" cy="32" r="2" fill="#FFD7A8"/>
+                  <!-- Legs -->
+                  <path d="M40 38 L38 48 L35 56" fill="none" stroke="#1E88E5" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M44 38 L44 48 L42 56" fill="none" stroke="#1E88E5" stroke-width="3" stroke-linecap="round"/>
+                  <!-- Shoes -->
+                  <ellipse cx="34" cy="57" rx="3" ry="2" fill="#333"/>
+                  <ellipse cx="41" cy="57" rx="3" ry="2" fill="#333"/>
+                  <!-- Helmet -->
+                  <ellipse cx="42" cy="18" rx="7" ry="8" fill="#FF6B35"/>
+                  <ellipse cx="42" cy="17" rx="5" ry="6" fill="#FF8C5A"/>
+                  <path d="M38 18 Q42 20 46 18" fill="none" stroke="#333" stroke-width="1" opacity="0.3"/>
+                  <!-- Visor -->
+                  <ellipse cx="43" cy="18" rx="4" ry="3" fill="#1A237E" opacity="0.7"/>
+                  <ellipse cx="44" cy="17" rx="2" ry="1.5" fill="#7986CB" opacity="0.4"/>
+                </g>
+                
+                <!-- License Plate -->
+                <rect x="14" y="68" width="10" height="5" rx="1" fill="#FFD93D" stroke="#333" stroke-width="0.5"/>
+                <text x="19" y="72" font-size="3" font-weight="bold" text-anchor="middle" fill="#333">B1234</text>
+              </svg>
+            </div>
+          </div>
+          
+          <!-- Controls -->
+          <div class="bg-gray-800 p-4 flex justify-center gap-8 z-20">
+            <button id="leftBtn" class="w-20 h-20 bg-gradient-to-br from-gray-600 to-gray-800 rounded-full text-white text-3xl font-bold shadow-lg active:scale-95 transition-transform flex items-center justify-center border-4 border-gray-500">
+              ←
+            </button>
+            <button id="rightBtn" class="w-20 h-20 bg-gradient-to-br from-gray-600 to-gray-800 rounded-full text-white text-3xl font-bold shadow-lg active:scale-95 transition-transform flex items-center justify-center border-4 border-gray-500">
+              →
+            </button>
+          </div>
+          
+          <!-- Pause Overlay -->
+          ${gameState.isPaused ? `
+          <div class="absolute inset-0 bg-black bg-opacity-70 flex items-center justify-center z-30">
+            <div class="card rounded-2xl p-8 text-center fade-in">
+              <h2 class="title-font text-2xl font-bold mb-4" style="color: ${config.primary_color}">PAUSED</h2>
+              <div class="bg-blue-50 rounded-lg p-3 mb-4">
+                <p class="text-sm text-gray-600">⏱️ Waktu tersisa: <strong>${Math.floor(gameState.timeRemaining / 60)}:${String(gameState.timeRemaining % 60).padStart(2, '0')}</strong></p>
+              </div>
+              <div class="space-y-3">
+                <button onclick="togglePause()" class="btn-primary w-full py-3 rounded-xl text-white font-bold">
+                  ▶️ LANJUTKAN
+                </button>
+                <button onclick="exitToMenu()" class="w-full py-3 rounded-xl bg-red-500 text-white font-bold hover:bg-red-600">
+                  🚪 KELUAR
+                </button>
+                <button onclick="backToMenu()" class="btn-secondary w-full py-3 rounded-xl text-white font-bold">
+                  🏠 MENU UTAMA
+                </button>
+              </div>
+            </div>
+          </div>
+          ` : ''}
+        </div>
+      `;
+      
+      setupControls();
+    }
+    
+    // Setup Controls
+    function setupControls() {
+      const leftBtn = document.getElementById('leftBtn');
+      const rightBtn = document.getElementById('rightBtn');
+      const gameArea = document.getElementById('gameArea');
+      
+      let leftPressed = false;
+      let rightPressed = false;
+      let touchStartX = null;
+      
+      function moveLeft() {
+        if (!gameState.isPaused && !gameState.isGameOver) {
+          gameState.motorX = Math.max(30, gameState.motorX - 3);
+          updateMotorcyclePosition();
+        }
+      }
+      
+      function moveRight() {
+        if (!gameState.isPaused && !gameState.isGameOver) {
+          gameState.motorX = Math.min(70, gameState.motorX + 3);
+          updateMotorcyclePosition();
+        }
+      }
+      
+      // Button Touch events
+      leftBtn.addEventListener('touchstart', (e) => { e.preventDefault(); leftPressed = true; });
+      leftBtn.addEventListener('touchend', (e) => { e.preventDefault(); leftPressed = false; });
+      rightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); rightPressed = true; });
+      rightBtn.addEventListener('touchend', (e) => { e.preventDefault(); rightPressed = false; });
+      
+      // Button Mouse events (for desktop/interactive board)
+      leftBtn.addEventListener('mousedown', () => { leftPressed = true; });
+      leftBtn.addEventListener('mouseup', () => { leftPressed = false; });
+      leftBtn.addEventListener('mouseleave', () => { leftPressed = false; });
+      rightBtn.addEventListener('mousedown', () => { rightPressed = true; });
+      rightBtn.addEventListener('mouseup', () => { rightPressed = false; });
+      rightBtn.addEventListener('mouseleave', () => { rightPressed = false; });
+      
+      // Game Area Touch Swipe for Mobile
+      gameArea.addEventListener('touchstart', (e) => {
+        if (e.target.closest('#leftBtn') || e.target.closest('#rightBtn')) return;
+        touchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      
+      gameArea.addEventListener('touchmove', (e) => {
+        if (touchStartX === null) return;
+        if (e.target.closest('#leftBtn') || e.target.closest('#rightBtn')) return;
+        
+        const touchCurrentX = e.touches[0].clientX;
+        const diffX = touchCurrentX - touchStartX;
+        
+        if (Math.abs(diffX) > 5) { // Threshold untuk menghindari touch tidak disengaja
+          if (diffX > 0) {
+            moveRight();
+          } else {
+            moveLeft();
+          }
+          touchStartX = touchCurrentX;
+        }
+      }, { passive: true });
+      
+      gameArea.addEventListener('touchend', () => {
+        touchStartX = null;
+      }, { passive: true });
+      
+      // Game Area Click/Tap for Direct Position (Interactive Board)
+      gameArea.addEventListener('click', (e) => {
+        if (e.target.closest('#leftBtn') || e.target.closest('#rightBtn')) return;
+        if (gameState.isPaused || gameState.isGameOver) return;
+        
+        const rect = gameArea.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const clickPercent = (clickX / rect.width) * 100;
+        
+        // Move motorcycle to clicked position
+        if (clickPercent >= 30 && clickPercent <= 70) {
+          gameState.motorX = clickPercent;
+          updateMotorcyclePosition();
+        }
+      });
+      
+      // Keyboard events (for desktop/interactive board)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+          leftPressed = true;
+          e.preventDefault();
+        }
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
+          rightPressed = true;
+          e.preventDefault();
+        }
+        // Space bar to pause
+        if (e.key === ' ' && gameState.screen === 'game') {
+          e.preventDefault();
+          togglePause();
+        }
+      });
+      
+      document.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') {
+          leftPressed = false;
+          e.preventDefault();
+        }
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') {
+          rightPressed = false;
+          e.preventDefault();
+        }
+      });
+      
+      // Movement loop
+      setInterval(() => {
+        if (leftPressed) moveLeft();
+        if (rightPressed) moveRight();
+      }, 50);
+    }
+    
+    function updateMotorcyclePosition() {
+      const motorcycle = document.getElementById('motorcycle');
+      if (motorcycle) {
+        motorcycle.style.left = `calc(${gameState.motorX}% - 30px)`;
+      }
+    }
+    
+    function togglePause() {
+      gameState.isPaused = !gameState.isPaused;
+      render();
+    }
+    
+    function exitToMenu() {
+      if (gameLoopInterval) clearInterval(gameLoopInterval);
+      if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+      gameState.screen = 'menu';
+      gameState.isGameOver = true;
+      render();
+    }
+    
+    function nextTutorialStep() {
+      gameState.tutorialStep++;
+      render();
+    }
+    
+    function endTutorial() {
+      gameState.showTutorial = false;
+      gameState.tutorialStep = 0;
+      gameState.screen = 'levelSelect';
+      render();
+    }
+    
+    // Game Loop
+    let gameLoopInterval;
+    let coinSpawnInterval;
+    
+    function startGameLoop() {
+      if (gameLoopInterval) clearInterval(gameLoopInterval);
+      if (coinSpawnInterval) clearInterval(coinSpawnInterval);
+      
+      // Obstacle spawn rate - lebih jarang untuk lebih mudah
+      const spawnRate = gameState.level === 'easy' ? 3500 : gameState.level === 'medium' ? 3000 : 2500;
+      
+      gameLoopInterval = setInterval(() => {
+        if (!gameState.isPaused && !gameState.isGameOver && gameState.screen === 'game') {
+          // 60% chance spawn obstacle, 40% skip untuk memberi ruang
+          if (Math.random() < 0.6) {
+            spawnObstacle();
+          }
+        }
+      }, spawnRate);
+      
+      // Coin spawn - lebih sering untuk lebih banyak poin bonus
+      const coinRate = gameState.level === 'easy' ? 2000 : gameState.level === 'medium' ? 1800 : 1500;
+      
+      coinSpawnInterval = setInterval(() => {
+        if (!gameState.isPaused && !gameState.isGameOver && gameState.screen === 'game') {
+          // 70% chance spawn coin
+          if (Math.random() < 0.7) {
+            spawnCoin();
+          }
+        }
+      }, coinRate);
+    }
+    
+    function spawnObstacle() {
+      const obstacleTypes = ['rock', 'cone', 'pothole', 'oil'];
+      const type = obstacleTypes[Math.floor(Math.random() * obstacleTypes.length)];
+      const x = 30 + Math.random() * 40;
+      
+      const obstacle = {
+        id: Date.now(),
+        type,
+        x,
+        y: 0
+      };
+      
+      gameState.obstacles.push(obstacle);
+      renderObstacle(obstacle);
+    }
+    
+    function renderObstacle(obstacle) {
+      const container = document.getElementById('obstaclesContainer');
+      if (!container) return;
+      
+      const obstacleIcons = {
+        rock: `<svg viewBox="0 0 40 40" class="w-full h-full">
+          <path d="M5 35 L10 15 L20 10 L30 15 L35 35 Z" fill="#6B7280"/>
+          <path d="M10 15 L20 10 L30 15 L25 25 L15 25 Z" fill="#9CA3AF"/>
+        </svg>`,
+        cone: `<svg viewBox="0 0 40 50" class="w-full h-full">
+          <path d="M20 5 L35 45 L5 45 Z" fill="#F97316"/>
+          <path d="M20 5 L28 30 L12 30 Z" fill="#FB923C"/>
+          <rect x="8" y="15" width="24" height="4" fill="white"/>
+          <rect x="10" y="25" width="20" height="4" fill="white"/>
+        </svg>`,
+        pothole: `<svg viewBox="0 0 50 30" class="w-full h-full">
+          <ellipse cx="25" cy="15" rx="22" ry="12" fill="#1F2937"/>
+          <ellipse cx="25" cy="13" rx="18" ry="9" fill="#374151"/>
+          <ellipse cx="25" cy="11" rx="12" ry="6" fill="#111827"/>
+        </svg>`,
+        oil: `<svg viewBox="0 0 50 30" class="w-full h-full">
+          <ellipse cx="25" cy="15" rx="22" ry="12" fill="#1a1a1a" opacity="0.8"/>
+          <ellipse cx="20" cy="12" rx="8" ry="5" fill="#333"/>
+          <ellipse cx="30" cy="18" rx="6" ry="4" fill="#222"/>
+        </svg>`
+      };
+      
+      const el = document.createElement('div');
+      el.id = `obstacle-${obstacle.id}`;
+      el.className = 'absolute obstacle-move';
+      el.style.cssText = `left: calc(${obstacle.x}% - 25px); width: 50px; height: 50px;`;
+      el.innerHTML = obstacleIcons[obstacle.type];
+      
+      container.appendChild(el);
+      
+      // Check collision during animation
+      const checkCollision = setInterval(() => {
+        const obstacleEl = document.getElementById(`obstacle-${obstacle.id}`);
+        const motorcycleEl = document.getElementById('motorcycle');
+        
+        if (!obstacleEl || !motorcycleEl || gameState.isPaused) return;
+        
+        const obstacleRect = obstacleEl.getBoundingClientRect();
+        const motorcycleRect = motorcycleEl.getBoundingClientRect();
+        
+        // Check collision
+        if (obstacleRect.bottom > motorcycleRect.top && 
+            obstacleRect.top < motorcycleRect.bottom &&
+            obstacleRect.right > motorcycleRect.left &&
+            obstacleRect.left < motorcycleRect.right) {
+          
+          clearInterval(checkCollision);
+          obstacleEl.remove();
+          handleCollision();
+        }
+        
+        // Remove if passed
+        if (obstacleRect.top > window.innerHeight) {
+          clearInterval(checkCollision);
+          obstacleEl.remove();
+          gameState.obstacles = gameState.obstacles.filter(o => o.id !== obstacle.id);
+        }
+      }, 50);
+      
+      // Cleanup after animation
+      setTimeout(() => {
+        clearInterval(checkCollision);
+        const el = document.getElementById(`obstacle-${obstacle.id}`);
+        if (el) el.remove();
+      }, 3500);
+    }
+    
+    function spawnCoin() {
+      const x = 30 + Math.random() * 40;
+      const coin = {
+        id: Date.now() + Math.random(),
+        x,
+        // Nilai koin lebih besar: 5 poin per koin untuk semua level
+        value: 5
+      };
+      
+      gameState.coins.push(coin);
+      renderCoin(coin);
+    }
+    
+    function renderCoin(coin) {
+      const container = document.getElementById('coinsContainer');
+      if (!container) return;
+      
+      const el = document.createElement('div');
+      el.id = `coin-${coin.id}`;
+      el.className = 'absolute obstacle-move';
+      el.style.cssText = `left: calc(${coin.x}% - 15px); width: 30px; height: 30px;`;
+      el.innerHTML = `
+        <div class="coin-spin w-full h-full">
+          <svg viewBox="0 0 30 30" class="w-full h-full">
+            <circle cx="15" cy="15" r="14" fill="#FFD700"/>
+            <circle cx="15" cy="15" r="11" fill="#FFC107"/>
+            <text x="15" y="20" text-anchor="middle" font-size="12" font-weight="bold" fill="#B8860B">$</text>
+          </svg>
+        </div>
+      `;
+      
+      container.appendChild(el);
+      
+      // Check collection
+      const checkCollection = setInterval(() => {
+        const coinEl = document.getElementById(`coin-${coin.id}`);
+        const motorcycleEl = document.getElementById('motorcycle');
+        
+        if (!coinEl || !motorcycleEl || gameState.isPaused) return;
+        
+        const coinRect = coinEl.getBoundingClientRect();
+        const motorcycleRect = motorcycleEl.getBoundingClientRect();
+        
+        if (coinRect.bottom > motorcycleRect.top && 
+            coinRect.top < motorcycleRect.bottom &&
+            coinRect.right > motorcycleRect.left &&
+            coinRect.left < motorcycleRect.right) {
+          
+          clearInterval(checkCollection);
+          coinEl.remove();
+          collectCoin(coin);
+        }
+        
+        if (coinRect.top > window.innerHeight) {
+          clearInterval(checkCollection);
+          coinEl.remove();
+        }
+      }, 50);
+      
+      setTimeout(() => {
+        clearInterval(checkCollection);
+        const el = document.getElementById(`coin-${coin.id}`);
+        if (el) el.remove();
+      }, 3500);
+    }
+    
+    function collectCoin(coin) {
+      gameState.combo++;
+      if (gameState.combo > gameState.maxCombo) {
+        gameState.maxCombo = gameState.combo;
+      }
+      
+      const comboBonus = Math.floor(coin.value * (gameState.combo - 1) * 0.5);
+      gameState.score[gameState.currentPlayer] += coin.value + comboBonus;
+      
+      playSound('coin');
+      
+      // Show floating score
+      showFloatingScore(coin.value + comboBonus, '💰');
+      
+      updateHUD();
+    }
+    
+    function showFloatingScore(points, icon = '⭐') {
+      const gameArea = document.getElementById('gameArea');
+      if (!gameArea) return;
+      
+      const float = document.createElement('div');
+      float.className = 'absolute text-2xl font-bold text-yellow-400 pointer-events-none fade-in';
+      float.style.cssText = `left: ${gameState.motorX}%; bottom: 35%; z-index: 25;`;
+      float.textContent = `${icon} +${points}`;
+      
+      gameArea.appendChild(float);
+      
+      setTimeout(() => {
+        float.style.transition = 'all 1s ease-out';
+        float.style.transform = 'translateY(-50px)';
+        float.style.opacity = '0';
+      }, 100);
+      
+      setTimeout(() => float.remove(), 1100);
+    }
+    
+    function updateHUD() {
+      // Simple HUD update without full re-render
+      const scoreElements = document.querySelectorAll('.text-yellow-400.font-bold');
+      if (scoreElements.length > 0) {
+        scoreElements[0].textContent = `⭐ ${gameState.score[gameState.currentPlayer]}`;
+      }
+    }
+    
+    function handleCollision() {
+      playSound('crash');
+      
+      // Reset combo
+      gameState.combo = 0;
+      
+      // Show question
+      gameState.currentQuestion = getRandomQuestion();
+      gameState.totalQuestions[gameState.currentPlayer]++;
+      gameState.screen = 'question';
+      gameState.isPaused = true;
+      
+      render();
+      
+      // Read question aloud
+      speak(gameState.currentQuestion.question);
+    }
+    
+    // Question Screen
+    function renderQuestion(container) {
+      const q = gameState.currentQuestion;
+      
+      container.innerHTML = `
+        <div class="h-full w-full bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-800 flex items-center justify-center p-4">
+          <div class="card rounded-3xl shadow-2xl p-6 max-w-lg w-full fade-in">
+            <div class="text-center mb-4">
+              <div class="inline-block px-4 py-2 bg-gradient-to-r from-orange-400 to-red-500 text-white rounded-full text-sm font-bold mb-3">
+                ⚠️ RINTANGAN!
+              </div>
+              <h2 class="title-font text-xl font-bold text-gray-800">Jawab untuk Melanjutkan</h2>
+            </div>
+            
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 mb-4">
+              <p class="text-gray-800 font-medium text-lg leading-relaxed">${q.question}</p>
+            </div>
+            
+            <div class="space-y-3" id="optionsContainer">
+              ${q.options.map((opt, i) => `
+                <button 
+                  onclick="answerQuestion(${i})" 
+                  class="w-full p-4 rounded-xl text-left font-medium transition-all border-2 border-gray-200 hover:border-orange-400 hover:bg-orange-50 flex items-center gap-3"
+                >
+                  <span class="w-8 h-8 flex items-center justify-center bg-gray-200 rounded-full font-bold text-gray-600">
+                    ${String.fromCharCode(65 + i)}
+                  </span>
+                  <span>${opt}</span>
+                </button>
+              `).join('')}
+            </div>
+            
+            <button onclick="speakQuestion()" class="mt-4 w-full py-2 text-gray-500 hover:text-gray-700 flex items-center justify-center gap-2">
+              🔊 Dengarkan Soal
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    
+    function speakQuestion() {
+      speak(gameState.currentQuestion.question);
+    }
+    
+    function answerQuestion(index) {
+      const q = gameState.currentQuestion;
+      const isCorrect = index === q.correct;
+      
+      const buttons = document.querySelectorAll('#optionsContainer button');
+      buttons.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correct) {
+          btn.classList.add('bg-green-100', 'border-green-500');
+        } else if (i === index && !isCorrect) {
+          btn.classList.add('bg-red-100', 'border-red-500');
+        }
+      });
+      
+      if (isCorrect) {
+        gameState.correctAnswers[gameState.currentPlayer]++;
+        // 10 points per correct answer PLUS 5 bonus points = 15 total
+        const basePoints = 10;
+        const bonusPoints = 5;
+        const totalPoints = basePoints + bonusPoints;
+        gameState.score[gameState.currentPlayer] += totalPoints;
+        playSound('correct');
+        speak('Jawaban benar! Bonus ' + totalPoints + ' poin! ' + q.explanation);
+      } else {
+        gameState.lives[gameState.currentPlayer]--;
+        playSound('wrong');
+        speak('Jawaban salah. ' + q.explanation);
+      }
+      
+      setTimeout(() => {
+        showQuestionResult(isCorrect, q.explanation);
+      }, 1500);
+    }
+    
+    function showQuestionResult(isCorrect, explanation) {
+      const container = document.getElementById('app');
+      
+      container.innerHTML = `
+        <div class="h-full w-full bg-gradient-to-br ${isCorrect ? 'from-green-800 via-emerald-900 to-green-800' : 'from-red-800 via-rose-900 to-red-800'} flex items-center justify-center p-4">
+          <div class="card rounded-3xl shadow-2xl p-6 max-w-lg w-full text-center fade-in">
+            <div class="text-6xl mb-4 ${isCorrect ? 'celebrate' : 'shake'}">
+              ${isCorrect ? '✅' : '❌'}
+            </div>
+            <h2 class="title-font text-2xl font-bold mb-2 ${isCorrect ? 'text-green-600' : 'text-red-600'}">
+              ${isCorrect ? 'BENAR!' : 'SALAH!'}
+            </h2>
+            <p class="text-gray-600 mb-4">${isCorrect ? '+15 Poin! (10 + 5 bonus)' : 'Nyawa berkurang!'}</p>
+            
+            <div class="bg-blue-50 rounded-xl p-4 mb-4 text-left">
+              <p class="text-sm text-gray-600 font-medium">💡 Penjelasan:</p>
+              <p class="text-gray-800">${explanation}</p>
+            </div>
+            
+            <div class="flex items-center justify-center gap-2 mb-4">
+              <span class="text-gray-600">Nyawa:</span>
+              ${Array(gameState.lives[gameState.currentPlayer]).fill('❤️').join('')}
+              ${Array(3 - gameState.lives[gameState.currentPlayer]).fill('����').join('')}
+            </div>
+            
+            <button onclick="continueGame()" class="btn-primary w-full py-4 rounded-xl text-white font-bold text-lg">
+              ${gameState.lives[gameState.currentPlayer] > 0 ? 'LANJUTKAN ��' : 'LIHAT HASIL'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    
+    function continueGame() {
+      if (gameState.lives[gameState.currentPlayer] <= 0) {
+        // Check if multiplayer and switch player
+        if (gameState.gameMode === 'multi' && gameState.currentPlayer === 0) {
+          // Switch to player 2
+          gameState.currentPlayer = 1;
+          gameState.motorX = 50;
+          gameState.obstacles = [];
+          gameState.coins = [];
+          gameState.isPaused = false;
+          gameState.screen = 'game';
+          
+          speak(`Giliran ${gameState.playerNames[1]}!`);
+          render();
+          startGameLoop();
+        } else {
+          // End game
+          endGame();
+        }
+      } else {
+        // Check if reached competency after answering
+        const currentScore = gameState.score[gameState.currentPlayer];
+        const accuracy = gameState.totalQuestions[gameState.currentPlayer] > 0 
+          ? Math.round((gameState.correctAnswers[gameState.currentPlayer] / gameState.totalQuestions[gameState.currentPlayer]) * 100) 
+          : 0;
+        
+        // If score >= 70 and accuracy >= 50%, show certificate immediately
+        if (currentScore >= 70 && accuracy >= 50) {
+          endGame();
+          return;
+        }
+        
+        gameState.isPaused = false;
+        gameState.screen = 'game';
+        render();
+      }
+    }
+    
+    async function endGame() {
+      if (gameLoopInterval) clearInterval(gameLoopInterval);
+      
+      const completionTime = Math.floor((Date.now() - gameState.gameStartTime) / 1000);
+      
+      // Save scores to leaderboard
+      if (gameState.gameMode === 'single') {
+        await saveScore(gameState.playerName, gameState.score[0], completionTime, 0);
+      } else {
+        await saveScore(gameState.playerNames[0], gameState.score[0], completionTime, 0);
+        await saveScore(gameState.playerNames[1], gameState.score[1], completionTime, 1);
+      }
+      
+      gameState.screen = 'result';
+      render();
+    }
+    
+    async function saveScore(name, score, time, playerIndex) {
+      try {
+        const result = await window.dataSdk.create({
+          player_name: name,
+          score: score,
+          level: gameState.level,
+          correct_answers: gameState.correctAnswers[playerIndex],
+          total_questions: gameState.totalQuestions[playerIndex],
+          completion_time: time,
+          created_at: new Date().toISOString(),
+          teacher_name: gameState.teacherName || config.teacher_name || '',
+          class_name: gameState.className || '',
+          school_name: config.school_name || ''
+        });
+        
+        if (!result.isOk) {
+          console.error('Failed to save score');
+        }
+      } catch (e) {
+        console.error('Error saving score:', e);
+      }
+    }
+    
+    // Result Screen
+    function renderResult(container) {
+      const completionTime = Math.floor((Date.now() - gameState.gameStartTime) / 1000);
+      
+      let winner, winnerScore;
+      if (gameState.gameMode === 'multi') {
+        if (gameState.score[0] > gameState.score[1]) {
+          winner = gameState.playerNames[0];
+          winnerScore = gameState.score[0];
+        } else if (gameState.score[1] > gameState.score[0]) {
+          winner = gameState.playerNames[1];
+          winnerScore = gameState.score[1];
+        } else {
+          winner = 'Seri';
+          winnerScore = gameState.score[0];
+        }
+      } else {
+        winner = gameState.playerName;
+        winnerScore = gameState.score[0];
+      }
+      
+      const accuracy = gameState.totalQuestions[0] > 0 
+        ? Math.round((gameState.correctAnswers[0] / gameState.totalQuestions[0]) * 100) 
+        : 0;
+      
+      // Competency criteria: score >= 70 AND accuracy >= 50% (lowered from 70%)
+      const minCompetentScore = 70;
+      const isCompetent = winnerScore >= minCompetentScore && accuracy >= 50;
+      
+      playSound(winnerScore > 100 ? 'win' : 'gameOver');
+      
+      // If competent, show certificate directly
+      if (isCompetent) {
+        gameState.screen = 'certificate';
+        render();
+        return;
+      }
+      
+      container.innerHTML = `
+        <div class="h-full w-full bg-gradient-to-br from-amber-900 via-yellow-800 to-orange-900 flex items-center justify-center p-4 overflow-auto">
+          <div class="card rounded-3xl shadow-2xl p-6 max-w-lg w-full text-center fade-in my-4">
+            <!-- Trophy -->
+            <div class="mb-4">
+              <svg class="w-16 h-16 mx-auto trophy-bronze" viewBox="0 0 100 120">
+                <path d="M30 20 L30 10 L70 10 L70 20" fill="#CD7F32"/>
+                <rect x="25" y="20" width="50" height="50" rx="5" fill="#CD7F32"/>
+                <rect x="40" y="70" width="20" height="20" fill="#8B4513"/>
+                <rect x="30" y="90" width="40" height="15" rx="3" fill="#654321"/>
+                <text x="50" y="55" text-anchor="middle" font-size="20" fill="#654321" font-weight="bold">3</text>
+              </svg>
+            </div>
+            
+            <h1 class="title-font text-3xl font-bold mb-2" style="color: ${config.primary_color}">
+              ${gameState.gameMode === 'multi' ? (winner === 'Seri' ? 'SERI!' : `${winner} MENANG!`) : 'PERMAINAN SELESAI!'}
+            </h1>
+            
+            ${gameState.gameMode === 'multi' ? `
+              <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="bg-orange-50 rounded-xl p-3">
+                  <p class="text-sm text-gray-500">${gameState.playerNames[0]}</p>
+                  <p class="text-2xl font-bold text-orange-600">${gameState.score[0]}</p>
+                </div>
+                <div class="bg-teal-50 rounded-xl p-3">
+                  <p class="text-sm text-gray-500">${gameState.playerNames[1]}</p>
+                  <p class="text-2xl font-bold text-teal-600">${gameState.score[1]}</p>
+                </div>
+              </div>
+            ` : `
+              <p class="text-4xl font-bold text-yellow-500 mb-4">⭐ ${winnerScore}</p>
+            `}
+            
+            <!-- Stats -->
+            <div class="bg-gray-50 rounded-xl p-4 mb-4">
+              <div class="grid grid-cols-4 gap-2 text-center">
+                <div>
+                  <p class="text-xl font-bold text-green-600">${gameState.correctAnswers[0]}/${gameState.totalQuestions[0]}</p>
+                  <p class="text-xs text-gray-500">Benar</p>
+                </div>
+                <div>
+                  <p class="text-xl font-bold text-blue-600">${accuracy}%</p>
+                  <p class="text-xs text-gray-500">Akurasi</p>
+                </div>
+                <div>
+                  <p class="text-xl font-bold text-purple-600">${Math.floor(completionTime / 60)}:${String(completionTime % 60).padStart(2, '0')}</p>
+                  <p class="text-xs text-gray-500">Waktu</p>
+                </div>
+                <div>
+                  <p class="text-xl font-bold text-pink-600">x${gameState.maxCombo}</p>
+                  <p class="text-xs text-gray-500">Max Combo</p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Not Competent Badge -->
+            <div class="bg-gradient-to-r from-orange-400 to-red-500 text-white rounded-xl p-4 mb-4">
+              <p class="text-lg font-bold">📚 BELUM KOMPETEN</p>
+              <p class="text-sm opacity-90">Syarat Kompeten:</p>
+              <p class="text-xs mt-1 opacity-80">• Skor: ≥70 poin ${winnerScore < 70 ? '❌' : '✓'}</p>
+              <p class="text-xs opacity-80">• Akurasi: ≥50% ${accuracy < 50 ? '❌' : '✓'}</p>
+              <p class="text-xs mt-2 bg-white bg-opacity-20 rounded p-2">💡 Tip: Jawab minimal 5 soal benar (75 poin) + kumpulkan koin untuk mencapai 70 poin!</p>
+            </div>
+            
+            <div class="space-y-3">
+              <button onclick="showLeaderboard()" class="btn-secondary w-full py-3 rounded-xl text-white font-bold">
+                📊 LEADERBOARD
+              </button>
+              <button onclick="backToMenu()" class="w-full py-3 rounded-xl bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">
+                🏠 MENU UTAMA
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function showCertificate() {
+      gameState.screen = 'certificate';
+      render();
+    }
+    
+    // Certificate Screen
+    function renderCertificate(container) {
+      const date = new Date().toLocaleDateString('id-ID', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+      });
+      
+      const winner = gameState.gameMode === 'multi' 
+        ? (gameState.score[0] >= gameState.score[1] ? gameState.playerNames[0] : gameState.playerNames[1])
+        : gameState.playerName;
+      
+      const accuracy = gameState.totalQuestions[0] > 0 
+        ? Math.round((gameState.correctAnswers[0] / gameState.totalQuestions[0]) * 100) 
+        : 0;
+      
+      const teacherName = gameState.teacherName || config.teacher_name || 'Nama Guru';
+      const schoolName = gameState.schoolName || config.school_name || 'Nama Sekolah';
+      const className = gameState.className || '-';
+      
+      container.innerHTML = `
+        <div class="h-full w-full bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900 flex items-center justify-center p-4 overflow-auto">
+          <div class="bg-gradient-to-br from-amber-50 via-white to-amber-50 rounded-2xl shadow-2xl p-8 max-w-2xl w-full text-center fade-in border-8 border-double border-amber-400 my-4">
+            <!-- Header -->
+            <div class="border-b-4 border-amber-400 pb-4 mb-6">
+              <div class="flex justify-center mb-3">
+                <svg class="w-20 h-20" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="45" fill="#FFD700" stroke="#B8860B" stroke-width="3"/>
+                  <path d="M50 20 L55 40 L75 40 L60 52 L65 72 L50 60 L35 72 L40 52 L25 40 L45 40 Z" fill="#B8860B"/>
+                </svg>
+              </div>
+              <h1 class="title-font text-4xl font-bold text-amber-800 mb-2">SERTIFIKAT</h1>
+              <p class="text-amber-600 font-medium text-lg">KOMPETENSI PEMBELAJARAN</p>
+              <p class="text-gray-500 text-sm mt-1">${schoolName}</p>
+            </div>
+            
+            <!-- Content -->
+            <div class="mb-6">
+              <p class="text-gray-600 mb-3 text-lg">Dengan ini dinyatakan bahwa:</p>
+              <h2 class="title-font text-3xl font-bold text-gray-800 mb-3 border-b-2 border-amber-300 pb-3 mx-8">${winner}</h2>
+              
+              <div class="grid grid-cols-2 gap-4 mb-4 text-sm">
+                <div class="bg-amber-50 rounded-lg p-2">
+                  <p class="text-gray-500">Kelas</p>
+                  <p class="font-bold text-gray-700">${className}</p>
+                </div>
+                <div class="bg-amber-50 rounded-lg p-2">
+                  <p class="text-gray-500">Guru Pembimbing</p>
+                  <p class="font-bold text-gray-700">${teacherName}</p>
+                </div>
+              </div>
+              
+              <p class="text-gray-600 mt-4">Telah menyelesaikan pembelajaran</p>
+              <p class="text-2xl font-bold text-amber-700 mt-2 mb-1">Sistem Suspensi & Kemudi</p>
+              <p class="text-xl font-bold text-amber-700">Sepeda Motor</p>
+            </div>
+            
+            <!-- Stats -->
+            <div class="bg-gradient-to-r from-amber-50 to-yellow-50 rounded-xl p-4 mb-6 mx-4 border-2 border-amber-200">
+              <p class="text-sm text-gray-500 mb-3 font-medium">Hasil Pembelajaran:</p>
+              <div class="grid grid-cols-4 gap-3 text-center">
+                <div class="bg-white rounded-lg p-3">
+                  <p class="text-2xl font-bold text-amber-700">${gameState.level.toUpperCase()}</p>
+                  <p class="text-xs text-gray-500 mt-1">Level</p>
+                </div>
+                <div class="bg-white rounded-lg p-3">
+                  <p class="text-2xl font-bold text-green-600">${accuracy}%</p>
+                  <p class="text-xs text-gray-500 mt-1">Akurasi</p>
+                </div>
+                <div class="bg-white rounded-lg p-3">
+                  <p class="text-2xl font-bold text-blue-600">${gameState.score[0]}</p>
+                  <p class="text-xs text-gray-500 mt-1">Skor</p>
+                </div>
+                <div class="bg-white rounded-lg p-3">
+                  <p class="text-2xl font-bold text-purple-600">${gameState.correctAnswers[0]}/${gameState.totalQuestions[0]}</p>
+                  <p class="text-xs text-gray-500 mt-1">Benar</p>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Trophy -->
+            <div class="flex justify-center mb-6">
+              <svg class="w-24 h-28 trophy-gold" viewBox="0 0 100 120">
+                <path d="M30 20 L30 10 L70 10 L70 20" fill="#FFD700"/>
+                <rect x="25" y="20" width="50" height="50" rx="5" fill="#FFD700"/>
+                <path d="M25 35 L10 35 Q5 35 5 40 L5 55 Q5 60 10 60 L25 60" fill="#FFD700"/>
+                <path d="M75 35 L90 35 Q95 35 95 40 L95 55 Q95 60 90 60 L75 60" fill="#FFD700"/>
+                <rect x="40" y="70" width="20" height="20" fill="#B8860B"/>
+                <rect x="30" y="90" width="40" height="15" rx="3" fill="#8B4513"/>
+                <text x="50" y="55" text-anchor="middle" font-size="20" fill="#B8860B" font-weight="bold">★</text>
+              </svg>
+            </div>
+            
+            <!-- Date & Signature -->
+            <div class="border-t-4 border-amber-300 pt-4">
+              <p class="text-gray-500 mb-4">${date}</p>
+              <div class="grid grid-cols-2 gap-8 text-center">
+                <div>
+                  <p class="text-amber-800 font-bold mb-1">Guru Pembimbing</p>
+                  <div class="border-b-2 border-gray-400 mt-8 mb-2 mx-4"></div>
+                  <p class="text-sm text-gray-600">${teacherName}</p>
+                </div>
+                <div>
+                  <p class="text-amber-800 font-bold mb-1">Kepala Sekolah</p>
+                  <div class="border-b-2 border-gray-400 mt-8 mb-2 mx-4"></div>
+                  <p class="text-sm text-gray-600">_________________</p>
+                </div>
+              </div>
+              <div class="mt-4">
+                <p class="text-amber-800 font-bold text-sm">Motor Racing Learning Game</p>
+                <p class="text-xs text-gray-500">Sistem Pembelajaran Interaktif Berbasis Gamifikasi</p>
+              </div>
+            </div>
+            
+            <div class="mt-6 space-y-2">
+              <button onclick="showLeaderboard()" class="btn-secondary w-full py-3 rounded-xl text-white font-bold">
+                📊 LEADERBOARD
+              </button>
+              <button onclick="backToMenu()" class="w-full py-3 rounded-xl bg-gray-200 text-gray-700 font-bold hover:bg-gray-300">
+                🏠 MENU UTAMA
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    // Leaderboard Screen
+    function renderLeaderboard(container) {
+      const sortedLeaderboard = [...gameState.leaderboard].sort((a, b) => b.score - a.score).slice(0, 10);
+      
+      container.innerHTML = `
+        <div class="h-full w-full bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 flex flex-col p-4 overflow-auto">
+          <div class="card rounded-3xl shadow-2xl p-6 max-w-lg w-full mx-auto fade-in my-auto">
+            <h1 class="title-font text-2xl font-bold text-center mb-6" style="color: ${config.primary_color}">
+              🏆 LEADERBOARD
+            </h1>
+            
+            ${sortedLeaderboard.length === 0 ? `
+              <div class="text-center py-8 text-gray-500">
+                <p class="text-4xl mb-2">📊</p>
+                <p>Belum ada skor tercatat.</p>
+                <p class="text-sm">Mulai bermain untuk masuk leaderboard!</p>
+              </div>
+            ` : `
+              <div class="space-y-2 max-h-80 overflow-y-auto">
+                ${sortedLeaderboard.map((entry, i) => `
+                  <div class="flex items-center gap-3 p-3 rounded-xl ${i === 0 ? 'bg-gradient-to-r from-yellow-100 to-amber-100 border-2 border-yellow-400' : i === 1 ? 'bg-gradient-to-r from-gray-100 to-slate-100 border border-gray-300' : i === 2 ? 'bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-300' : 'bg-gray-50'}">
+                    <div class="w-8 h-8 flex items-center justify-center font-bold ${i === 0 ? 'text-yellow-600' : i === 1 ? 'text-gray-500' : i === 2 ? 'text-orange-600' : 'text-gray-400'}">
+                      ${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}
+                    </div>
+                    <div class="flex-1">
+                      <p class="font-bold text-gray-800">${entry.player_name}</p>
+                      <p class="text-xs text-gray-500">${entry.level.toUpperCase()} • ${entry.correct_answers}/${entry.total_questions} benar</p>
+                    </div>
+                    <div class="text-right">
+                      <p class="font-bold text-lg" style="color: ${config.primary_color}">${entry.score}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+            
+            <button onclick="backToMenu()" class="mt-6 btn-primary w-full py-3 rounded-xl text-white font-bold">
+              🏠 MENU UTAMA
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    
+    // Data Handler
+    const dataHandler = {
+      onDataChanged(data) {
+        gameState.leaderboard = data;
+        if (gameState.screen === 'leaderboard') {
+          render();
+        }
+      }
+    };
+    
+    // Element SDK Handler
+    function onConfigChange(newConfig) {
+      config = { ...config, ...newConfig };
+      
+      const titleEl = document.getElementById('game-title');
+      if (titleEl) titleEl.textContent = config.game_title || defaultConfig.game_title;
+      
+      const msgEl = document.getElementById('welcome-msg');
+      if (msgEl) msgEl.textContent = config.welcome_message || defaultConfig.welcome_message;
+    }
+    
+    // Initialize
+    async function init() {
+      // Init Element SDK
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (newConfig) => {
+            config = { ...config, ...newConfig };
+            onConfigChange(config);
+          },
+          mapToCapabilities: (cfg) => ({
+            recolorables: [
+              {
+                get: () => cfg.primary_color || defaultConfig.primary_color,
+                set: (v) => { cfg.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }
+              },
+              {
+                get: () => cfg.secondary_color || defaultConfig.secondary_color,
+                set: (v) => { cfg.secondary_color = v; window.elementSdk.setConfig({ secondary_color: v }); }
+              },
+              {
+                get: () => cfg.background_color || defaultConfig.background_color,
+                set: (v) => { cfg.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+              },
+              {
+                get: () => cfg.text_color || defaultConfig.text_color,
+                set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+              },
+              {
+                get: () => cfg.accent_color || defaultConfig.accent_color,
+                set: (v) => { cfg.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (cfg) => new Map([
+            ['game_title', cfg.game_title || defaultConfig.game_title],
+            ['welcome_message', cfg.welcome_message || defaultConfig.welcome_message],
+            ['teacher_name', cfg.teacher_name || defaultConfig.teacher_name],
+            ['school_name', cfg.school_name || defaultConfig.school_name]
+          ])
+        });
+        
+        config = { ...defaultConfig, ...window.elementSdk.config };
+      }
+      
+      // Init Data SDK
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error('Failed to initialize data SDK');
+        }
+      }
+      
+      render();
+    }
+    
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c6cdf7bb282fdc4',t:'MTc2OTkwMDkyOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
